@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/langit.png-d992bdfb529faa9c11179318a8a56737.c
 
 compress/mode=0
 compress/high_quality=false
-compress/high_quality_mode=0
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

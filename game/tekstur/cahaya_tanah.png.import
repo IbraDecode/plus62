@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dc2p8dqg772j"
-path.s3tc="res://.godot/imported/cahaya_tanah.png-a1c9e41dd9d44f1a0d4b80d0c54af57d.s3tc.ctex"
-path.etc2="res://.godot/imported/cahaya_tanah.png-a1c9e41dd9d44f1a0d4b80d0c54af57d.etc2.ctex"
+path.bptc="res://.godot/imported/cahaya_tanah.png-a1c9e41dd9d44f1a0d4b80d0c54af57d.bptc.ctex"
+path.astc="res://.godot/imported/cahaya_tanah.png-a1c9e41dd9d44f1a0d4b80d0c54af57d.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,13 +13,13 @@ metadata={
 [deps]
 
 source_file="res://tekstur/cahaya_tanah.png"
-dest_files=["res://.godot/imported/cahaya_tanah.png-a1c9e41dd9d44f1a0d4b80d0c54af57d.s3tc.ctex", "res://.godot/imported/cahaya_tanah.png-a1c9e41dd9d44f1a0d4b80d0c54af57d.etc2.ctex"]
+dest_files=["res://.godot/imported/cahaya_tanah.png-a1c9e41dd9d44f1a0d4b80d0c54af57d.bptc.ctex", "res://.godot/imported/cahaya_tanah.png-a1c9e41dd9d44f1a0d4b80d0c54af57d.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
-compress/high_quality_mode=0
+compress/high_quality=true
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

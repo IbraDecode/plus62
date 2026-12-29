@@ -105,9 +105,11 @@ for j in range(hy):
     for i in range(hx): h_ = rc((GX0 + (i + .5) / hx * (GX1 - GX0), GY0 + (j + .5) / hy * (GY1 - GY0), 30), Vector((0, 0, -1)))[0]; tg[j, i] = max(0, h_.z) if h_ else 0
 tg.tofile(f'{OUT}/tinggi.bin')
 # ---------- ekspor potongan ----------
+# Bahan bersegitiga sedikit disatukan untuk seluruh blok: lebih murah daripada belasan perintah gambar.
+SATU = {('st', m) for m in ('asbes', 'daun', 'keramik', 'papan', 'papan_kayu', 'rolling', 'seng', 'genteng', 'bata')} | {('tn', m) for m in ('aspal', 'beton', 'paving', 'rumput', 'trotoar')}
 def jala(E, nama, uv2, warna, normal=False, sel=40.):
     pt = {}; V_ = np.array(E.v)
-    for i, f in enumerate(E.f): c = V_[list(f)].mean(0); pt.setdefault((E.m[i], int(c[0] // sel), int(c[1] // sel)), []).append(i)
+    for i, f in enumerate(E.f): c = V_[list(f)].mean(0); pt.setdefault((E.m[i], 0, 0) if (nama, E.m[i]) in SATU else (E.m[i], int(c[0] // sel), int(c[1] // sel)), []).append(i)
     aw = np.cumsum([0] + [len(f) for f in E.f]); jd = []
     for (m, cx, cy_), L in pt.items():
         vs, fs, uv, u_, wr = [], [], [], [], []

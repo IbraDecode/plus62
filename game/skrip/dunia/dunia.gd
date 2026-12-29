@@ -106,6 +106,8 @@ func _ambil(shader: String, tekstur := "", kunci := "") -> ShaderMaterial:
 	if tekstur != "":
 		bahan.set_shader_parameter("tekstur", _tekstur(tekstur))
 	match shader:
+		"daun":
+			bahan.render_priority = 1  # setelah dinding, supaya daun yang tertutup cepat ditolak
 		"statis":
 			bahan.set_shader_parameter("cahaya", _tekstur("cahaya"))
 		"tanah", "tanah_ringan":

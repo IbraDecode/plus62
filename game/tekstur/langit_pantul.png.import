@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/langit_pantul.png-181d01187ec27139305a7ac3d53
 
 compress/mode=0
 compress/high_quality=false
-compress/high_quality_mode=0
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

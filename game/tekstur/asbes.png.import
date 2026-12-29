@@ -19,7 +19,7 @@ dest_files=["res://.godot/imported/asbes.png-a37c9ceb34b6c92e8409f649cf9f6701.s3
 
 compress/mode=2
 compress/high_quality=false
-compress/high_quality_mode=0
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

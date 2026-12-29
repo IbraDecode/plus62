@@ -19,7 +19,7 @@ dest_files=["res://.godot/imported/rolling.png-263ad60c6201b4930b43a062e9a7f880.
 
 compress/mode=2
 compress/high_quality=false
-compress/high_quality_mode=0
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

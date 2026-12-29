@@ -31,7 +31,7 @@ float terbuka(vec3 p, vec3 d) {
 }
 
 void fragment() {
-	vec3 c = texture(cahaya, UV2).rgb;
+	vec3 c = ambil_cahaya(cahaya, UV2);
 	float b = texture(basah, UV2).r;
 	vec3 t = texture(tekstur, UV).rgb;
 	vec3 cahayanya = c * c * 2.2;

@@ -38,6 +38,7 @@ func _jalan() -> void:
 	var kamera := Camera3D.new()
 	kamera.near = 0.08
 	kamera.far = 420.0
+	root.mesh_lod_threshold = float(arg.get("lod", 2))
 	root.add_child(kamera)
 	for nama: String in str(arg.get("kam", "kos")).split(","):
 		var k: Array = KAM[nama]

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sinar.png-43d387464de06b284e32ee4b4714d0b1.ct
 
 compress/mode=0
 compress/high_quality=false
-compress/high_quality_mode=0
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

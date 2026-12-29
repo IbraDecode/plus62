@@ -19,7 +19,7 @@ dest_files=["res://.godot/imported/bata.png-e2368a3433982cd2894b6fd97de1dc7a.s3t
 
 compress/mode=2
 compress/high_quality=false
-compress/high_quality_mode=0
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
