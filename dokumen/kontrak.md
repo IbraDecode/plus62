@@ -2,6 +2,14 @@
 
 Ketua menyusun semuanya di `game/skrip/utama.gd`. Bagian lain tidak saling memanggil di luar daftar ini.
 
+## Sasaran
+Android dulu, HP acuan OPPO A60 (Adreno 610, 720x1604), layar mendatar. Minimal 30 fps stabil. Papan ketik dan gamepad tetap didukung untuk uji di komputer. Dilarang: alokasi, pencarian simpul, atau pembuatan bahan tiap bingkai; lampu dan bayangan langsung; efek layar penuh.
+
+Batas per gambar: 150 ribu segitiga, 150 perintah gambar, 120 MB tekstur, 4 ms skrip per bingkai di HP acuan.
+
+## Dunia besar
+Wilayah berdiri sendiri (`blok.json` dan `blok.glb` per wilayah). Data simpanan memakai kamus berversi (`versi: 1`) dan terpisah dari simpul adegan, supaya nanti bisa disinkronkan ke awan.
+
 ## Koordinat
 Blender (x timur, y utara, z atas) menjadi Godot `Vector3(x, z, -y)`. Sudut `h` di `blok.json` (derajat, berlawanan jarum jam dari atas) menjadi `rotation.y = deg_to_rad(h)`. Pada h = 0, motor menghadap +X Godot dan orang menghadap +Z Godot. Satuan meter.
 

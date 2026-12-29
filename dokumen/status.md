@@ -13,6 +13,8 @@ Diperbarui 29 Desember 2026. Yang tertulis "selesai" sudah diuji, bukan rencana.
 | HP dalam game dan menu | Belum |
 | iPhone | Belum; butuh Mac dan akun Apple Developer |
 
+Mesin: tetap Godot 4.8. Unity 6.7 sempat dicoba 29 Desember dan dibatalkan karena terlalu berat untuk mesin kerja.
+
 ## Batas yang harus dipenuhi
 
 HP acuan: OPPO A60 (Adreno 610). Uji web lama di sana hanya 12 fps.
