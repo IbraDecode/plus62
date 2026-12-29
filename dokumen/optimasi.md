@@ -221,7 +221,7 @@ Ubah satu hal setiap kali, di tempat yang sama, skala tetap 0,62, layar 60 Hz:
 
 ```
 source alat/lingkungan.sh
-$GODOT --headless --path game --script /home/boxd/62/uji/cek_batas.gd
+$GODOT --headless --path game --script "$PWD/uji/cek_batas.gd"
 ```
 
 Batas ada di `uji/batas.json`. Kode keluar: 0 lolos, 1 melewati batas, 2 berkas batas rusak, 3 pemeriksa terhenti. Yang diperiksa: segitiga dan permukaan tiap GLB, memori tekstur varian Android, kompresi dan mipmap, serta ukuran suara. Perintah gambar per pandangan **tidak** diperiksa karena butuh layar.
