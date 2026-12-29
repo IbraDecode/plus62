@@ -1,0 +1,62 @@
+name: Bangun
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'dokumen/**', 'awan/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bangun-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bangun:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ hashFiles('alat/pasang_godot.sh') }}
+      - name: Pasang Godot
+        run: ./alat/pasang_godot.sh "$HOME/godot"
+      - name: Pasang alat Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.1.0" "platforms;android-36" "platform-tools" > /dev/null
+      - name: Siapkan kunci
+        env:
+          KUNCI: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SANDI: ${{ secrets.ANDROID_KEYSTORE_SANDI }}
+        run: |
+          K="$RUNNER_TEMP/kunci.keystore"
+          if [ -n "$KUNCI" ]; then
+            echo "$KUNCI" | base64 -d > "$K"
+          else
+            # Pull request dari luar tidak menerima rahasia: pakai kunci sekali pakai.
+            SANDI=$(openssl rand -hex 16); echo "::add-mask::$SANDI"
+            keytool -genkeypair -keystore "$K" -alias plus62 -keyalg RSA -keysize 2048 -validity 30 -storepass "$SANDI" -keypass "$SANDI" -dname "CN=Uji"
+          fi
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$K"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=plus62"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$SANDI"
+          } >> "$GITHUB_ENV"
+      - name: Bangun semua platform
+        run: |
+          export GODOT="$HOME/godot/godot" JAVA_HOME="$JAVA_HOME_17_X64"
+          ./alat/bangun.sh Android Windows Linux macOS Web
+      - name: Jalankan uji
+        run: |
+          for f in uji/uji_*.gd; do [ -e "$f" ] || continue; "$HOME/godot/godot" --headless --path game --script "$PWD/$f"; done
+          timeout 90 ./rilis/plus62.x86_64 --headless --quit-after 120
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plus62
+          path: |
+            rilis/plus62*
+            rilis/web/
+            !rilis/*.idsig
+          retention-days: 14
