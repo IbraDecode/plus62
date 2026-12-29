@@ -1,0 +1,21 @@
+{
+	"versi": 1,
+	"model": [
+		{"pola": "orang_*", "segitiga": 11000, "permukaan": 1},
+		{"pola": "motor_jauh", "segitiga": 7000, "permukaan": 8},
+		{"pola": "motor", "segitiga": 20000, "permukaan": 8},
+		{"pola": "blok*", "segitiga": 150000, "permukaan": 250},
+		{"pola": "*", "segitiga": 3000, "permukaan": 4}
+	],
+	"model_boleh_belum_ada": ["blok"],
+	"tekstur": {
+		"total_mb": 120,
+		"satu_mb": 24,
+		"folder_wajib_vram": "res://tekstur",
+		"bebas_vram": ["sinar", "langit", "langit_pantul"]
+	},
+	"suara": {
+		"total_mb": 20,
+		"satu_mb": 3
+	}
+}
