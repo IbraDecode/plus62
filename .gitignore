@@ -1,0 +1,24 @@
+# hasil kerja dan bahan mentah yang bisa diunduh ulang
+/bangun/
+/rilis/
+/alat/uji/
+/alat/lokal.sh
+/aset/tekstur/
+/aset/model/
+/aset/langit/
+/aset/gerak/
+node_modules/
+__pycache__/
+.wrangler/
+awan/publik/unduh/
+awan/publik/main/
+# Godot
+.godot/
+.import/
+*.translation
+# rahasia
+*.keystore
+*.jks
+*.p12
+.env*
+.dev.vars

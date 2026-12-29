@@ -1,0 +1,177 @@
+[
+ {
+  "id": "asbestos_sheet",
+  "nama": "Asbestos Sheet",
+  "pembuat": "Amal Kumar",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/asbestos_sheet",
+  "dim_mm": [
+   2000,
+   2000
+  ],
+  "byte": 1680750
+ },
+ {
+  "id": "asphalt_04",
+  "nama": "Asphalt 04",
+  "pembuat": "Jenelle van Heerden, Sergej Majboroda",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/asphalt_04",
+  "dim_mm": [
+   4039.9999618530273,
+   4039.9999618530273
+  ],
+  "byte": 2420904
+ },
+ {
+  "id": "blue_painted_planks",
+  "nama": "Blue Painted Planks",
+  "pembuat": "Rob Tuytel",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/blue_painted_planks",
+  "dim_mm": [
+   1000,
+   1000
+  ],
+  "byte": 1364956
+ },
+ {
+  "id": "brown_mud_leaves_01",
+  "nama": "Brown Mud Leaves 01",
+  "pembuat": "Rob Tuytel",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/brown_mud_leaves_01",
+  "dim_mm": [
+   1299.9998331069946,
+   1299.9998331069946
+  ],
+  "byte": 3646392
+ },
+ {
+  "id": "clay_roof_tiles_02",
+  "nama": "Clay Roof Tiles 02",
+  "pembuat": "Amal Kumar",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/clay_roof_tiles_02",
+  "dim_mm": [
+   2500,
+   2500
+  ],
+  "byte": 2458641
+ },
+ {
+  "id": "concrete_floor_worn_001",
+  "nama": "Concrete Floor Worn 001",
+  "pembuat": "Dimitrios Savva, Rico Cilliers",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/concrete_floor_worn_001",
+  "dim_mm": [
+   3000,
+   3000.000238418579
+  ],
+  "byte": 382631
+ },
+ {
+  "id": "hexagonal_concrete_paving",
+  "nama": "Hexagonal Concrete Paving",
+  "pembuat": "Stephan Seeliger",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/hexagonal_concrete_paving",
+  "dim_mm": [
+   1600.0003814697266,
+   1600.0001430511475
+  ],
+  "byte": 12313078
+ },
+ {
+  "id": "plastered_wall",
+  "nama": "Plastered Wall",
+  "pembuat": "Amal Kumar",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/plastered_wall",
+  "dim_mm": [
+   1999.9996423721313,
+   1999.9996423721313
+  ],
+  "byte": 2313364
+ },
+ {
+  "id": "red_brick_plaster_patch_02",
+  "nama": "Red Brick Plaster Patch 02",
+  "pembuat": "Rob Tuytel",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/red_brick_plaster_patch_02",
+  "dim_mm": [
+   1500,
+   1500
+  ],
+  "byte": 1637866
+ },
+ {
+  "id": "worn_corrugated_iron",
+  "nama": "Worn Corrugated Iron",
+  "pembuat": "Jenelle van Heerden, Dimitrios Savva",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/worn_corrugated_iron",
+  "dim_mm": [
+   1799.9995946884155,
+   1799.9995946884155
+  ],
+  "byte": 2610468
+ },
+ {
+  "id": "worn_mossy_plasterwall",
+  "nama": "Worn Mossy Plasterwall",
+  "pembuat": "Amal Kumar",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/worn_mossy_plasterwall",
+  "dim_mm": [
+   1800.0000715255737,
+   1800.0000715255737
+  ],
+  "byte": 2554998
+ },
+ {
+  "id": "painted_metal_shutter",
+  "nama": "Painted Metal Shutter",
+  "pembuat": "Dario Barresi, Rico Cilliers, Charlotte Baglioni",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/painted_metal_shutter",
+  "dim_mm": [
+   2000,
+   2000
+  ],
+  "byte": 1964868
+ },
+ {
+  "id": "grass_path_2",
+  "nama": "Grass Path 2",
+  "pembuat": "Rob Tuytel",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/grass_path_2",
+  "dim_mm": [
+   1000,
+   1000
+  ],
+  "byte": 1749946
+ },
+ {
+  "id": "square_brick_paving",
+  "nama": "Square Brick Paving",
+  "pembuat": "Dimitrios Savva",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/square_brick_paving",
+  "dim_mm": [
+   2099.9999046325684,
+   2099.9999046325684
+  ],
+  "byte": 2503326
+ },
+ {
+  "id": "table_mountain_2_puresky",
+  "nama": "Table Mountain 2 (Pure Sky)",
+  "lisensi": "CC0-1.0",
+  "sumber": "https://polyhaven.com/a/table_mountain_2_puresky",
+  "pembuat": "Greg Zaal, Jarod Guest"
+ }
+]
