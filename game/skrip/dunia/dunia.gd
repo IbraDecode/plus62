@@ -6,7 +6,24 @@ const JARAK_HALUS := 70.0
 const JARAK_BAYANGAN := 26.0
 const WARNA_MOTOR: Array[Color] = [Color("6b2126"), Color("22262c"), Color("c9ccd0"), Color("234a75"), Color("9a2420")]
 
+## Setelan tiap waktu; petanya memakai akhiran nama berkas yang sama.
+const WAKTU := {
+	"sore": {"akhiran": "", "kabut": Vector4(0.62, 0.58, 0.52, 0.0032), "langit": 8.0, "malam": 0.0},
+	"malam": {"akhiran": "_malam", "kabut": Vector4(0.020, 0.022, 0.032, 0.0042), "langit": 0.25, "malam": 1.0},
+}
+
 var data: Dictionary = {}
+var waktu := ""
+var _nama := ""
+var _mutu := "sedang"
+var _adegan: Node
+var _langit: ShaderMaterial
+var _pendar: MultiMeshInstance3D
+var _lampu: Array[Vector4] = []
+var _sorot: Array[Node3D] = []
+var _sejak_lampu := 1.0
+var _duga: Texture2D
+var _pantul: Texture2D
 var _simpan: Array[Resource] = []
 var _bahan: Dictionary = {}
 var _tanah: Array[MeshInstance3D] = []
@@ -24,14 +41,66 @@ func _init() -> void:
 
 func muat(nama := "blok") -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://model/%s.json" % nama))
-	_pasang_peta()
+	_nama = nama
+	_pasang_tabel()
 	_pasang_langit()
-	_pasang_jala(nama)
 	_pasang_penghalang()
 	_pasang_kursi()
+	atur_waktu("sore")
+
+
+## Menukar seluruh cahaya. Peta lama dilepas dulu supaya dua set tidak pernah berada di memori bersama.
+func atur_waktu(baru: String) -> void:
+	if baru == waktu or not WAKTU.has(baru):
+		return
+	waktu = baru
+	var w: Dictionary = WAKTU[baru]
+	if _adegan != null:
+		_adegan.free()
+	_tanah.clear()
+	_halus.clear()
+	for bahan: ShaderMaterial in _bahan.values():
+		if bahan.get_shader_parameter("cahaya") != null:
+			bahan.set_shader_parameter("cahaya", null)
+	_langit.set_shader_parameter("tekstur", null)
+	var cahaya: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://model/%s%s.json" % [_nama, w.akhiran]))
+	var e: Array = cahaya.e_matahari
+	RenderingServer.global_shader_parameter_set("g_matahari", Vector3(e[0], e[1], e[2]))
+	RenderingServer.global_shader_parameter_set("g_kabut", w.kabut)
+	RenderingServer.global_shader_parameter_set("g_langit_skala", w.langit)
+	RenderingServer.global_shader_parameter_set("g_malam", w.malam)
+	_duga = _peta("duga%s.bin" % w.akhiran, 55, 258, Image.FORMAT_RGBAH)
+	RenderingServer.global_shader_parameter_set("g_duga", _duga)
+	_pantul = _tekstur("langit_pantul" + str(w.akhiran))
+	RenderingServer.global_shader_parameter_set("g_langit", _pantul)
+	_langit.set_shader_parameter("tekstur", _tekstur("langit" + str(w.akhiran)))
+	_pasang_jala(_nama + str(w.akhiran))
+	for id: String in _bahan:
+		_pasang_cahaya(_bahan[id], id.get_slice("|", 0))
+	_pasang_pendar(cahaya.get("lampion", []))
+	for s in _sorot:
+		if is_instance_valid(s):
+			s.visible = w.malam > 0.5
+	atur_mutu(_mutu)
+
+
+## Lampu depan untuk motor yang dikendarai; hanya tampak pada malam hari. Depan motor = +X.
+func pasang_lampu(akar: Node3D) -> void:
+	var bidang := PlaneMesh.new()
+	bidang.size = Vector2(8.0, 4.4)
+	var sorot := MeshInstance3D.new()
+	sorot.name = "Sorot"
+	sorot.mesh = bidang
+	sorot.material_override = _ambil("sorot")
+	sorot.position = Vector3(5.3, 0.03, 0.0)
+	sorot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sorot.visible = waktu == "malam"
+	akar.add_child(sorot)
+	_sorot.append(sorot)
 
 
 func atur_mutu(mutu: String) -> void:
+	_mutu = mutu
 	var ringan := mutu == "ringan"
 	for jala in _tanah:
 		jala.material_override = _ambil("tanah_ringan" if ringan else "tanah", jala.get_meta("tekstur"))
@@ -46,7 +115,7 @@ func _peta(berkas: String, lebar: int, tinggi: int, format: Image.Format) -> Ima
 	return ImageTexture.create_from_image(Image.create_from_data(lebar, tinggi, false, format, isi))
 
 
-func _pasang_peta() -> void:
+func _pasang_tabel() -> void:
 	var isi := FileAccess.get_file_as_bytes("res://model/lut.bin")
 	var lapis: Array[Image] = []
 	var besar := 33 * 33 * 8
@@ -54,18 +123,16 @@ func _pasang_peta() -> void:
 		lapis.append(Image.create_from_data(33, 33, false, Image.FORMAT_RGBAH, isi.slice(i * besar, (i + 1) * besar)))
 	var tabel := ImageTexture3D.new()
 	tabel.create(Image.FORMAT_RGBAH, 33, 33, 33, false, lapis)
-	var duga := _peta("duga.bin", 55, 258, Image.FORMAT_RGBAH)
 	var tinggi := _peta("tinggi.bin", 800, 464, Image.FORMAT_RH)
-	_simpan.append_array([tabel, duga, tinggi])
+	_simpan.append_array([tabel, tinggi])
 	RenderingServer.global_shader_parameter_set("g_lut", tabel)
-	RenderingServer.global_shader_parameter_set("g_duga", duga)
 	RenderingServer.global_shader_parameter_set("g_tinggi", tinggi)
 
 
 func _pasang_langit() -> void:
 	var bahan := ShaderMaterial.new()
 	bahan.shader = load("res://bahan/langit.gdshader")
-	bahan.set_shader_parameter("tekstur", load("res://tekstur/langit.png"))
+	_langit = bahan
 	var bola := SphereMesh.new()
 	bola.radius = 380.0
 	bola.height = 760.0
@@ -105,20 +172,66 @@ func _ambil(shader: String, tekstur := "", kunci := "") -> ShaderMaterial:
 	bahan.shader = load("res://bahan/%s.gdshader" % shader)
 	if tekstur != "":
 		bahan.set_shader_parameter("tekstur", _tekstur(tekstur))
-	match shader:
-		"daun":
-			bahan.render_priority = 1  # setelah dinding, supaya daun yang tertutup cepat ditolak
-		"statis":
-			bahan.set_shader_parameter("cahaya", _tekstur("cahaya"))
-		"tanah", "tanah_ringan":
-			bahan.set_shader_parameter("cahaya", _tekstur("cahaya_tanah"))
-			bahan.set_shader_parameter("basah", _tekstur("basah"))
+	if shader == "daun":
+		bahan.render_priority = 1  # setelah dinding, supaya daun yang tertutup cepat ditolak
+	_pasang_cahaya(bahan, shader)
 	_bahan[id] = bahan
 	return bahan
 
 
+func _pasang_cahaya(bahan: ShaderMaterial, shader: String) -> void:
+	var akhiran: String = WAKTU[waktu].akhiran if waktu != "" else ""
+	match shader:
+		"statis":
+			bahan.set_shader_parameter("cahaya", _tekstur("cahaya" + akhiran))
+		"tanah", "tanah_ringan":
+			bahan.set_shader_parameter("cahaya", _tekstur("cahaya_tanah" + akhiran))
+			bahan.set_shader_parameter("basah", _tekstur("basah"))
+
+
+## Lampion: [x, y, z, besar, r, g, b] koordinat Blender.
+func _pasang_pendar(daftar: Array) -> void:
+	_lampu.clear()
+	if _pendar != null:
+		_pendar.free()
+		_pendar = null
+	if daftar.is_empty():
+		return
+	var papan := QuadMesh.new()
+	papan.size = Vector2.ONE * 2.0
+	var banyak := MultiMesh.new()
+	banyak.transform_format = MultiMesh.TRANSFORM_3D
+	banyak.use_custom_data = true
+	banyak.mesh = papan
+	banyak.instance_count = daftar.size()
+	for i in daftar.size():
+		var l: Array = daftar[i]
+		var letak := ke3(l[0], l[1], l[2])
+		banyak.set_instance_transform(i, Transform3D(Basis.IDENTITY, letak))
+		banyak.set_instance_custom_data(i, Color(l[4], l[5], l[6], float(l[3]) * 0.45))
+		_lampu.append(Vector4(letak.x, letak.y, letak.z, clampf(float(l[3]), 0.3, 1.5)))
+	_pendar = MultiMeshInstance3D.new()
+	_pendar.name = "Pendar"
+	_pendar.multimesh = banyak
+	_pendar.material_override = _ambil("pendar")
+	_pendar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_pendar)
+	_sejak_lampu = 1.0
+
+
+## Enam lampu terdekat dikirim ke bahan tanah dua kali per detik.
+func _pilih_lampu(mata: Vector3) -> void:
+	_lampu.sort_custom(func(a: Vector4, b: Vector4) -> bool:
+		return mata.distance_squared_to(Vector3(a.x, a.y, a.z)) / a.w < mata.distance_squared_to(Vector3(b.x, b.y, b.z)) / b.w)
+	var dekat := _lampu.slice(0, 6)
+	for id: String in _bahan:
+		if id.begins_with("tanah"):
+			(_bahan[id] as ShaderMaterial).set_shader_parameter("lampu", dekat)
+
+
 func _pasang_jala(nama: String) -> void:
 	var adegan: Node = (load("res://model/%s.glb" % nama) as PackedScene).instantiate()
+	_adegan = adegan
 	add_child(adegan)
 	for simpul in adegan.find_children("*", "MeshInstance3D", true, false):
 		var jala := simpul as MeshInstance3D
@@ -186,11 +299,15 @@ func daftarkan_bayangan(akar: Node3D, jenis: String) -> void:
 	_bayangan.append({"akar": akar, "bahan": bahan, "lantai": INF, "jala": jala_, "tampak": false})
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var kamera := get_viewport().get_camera_3d()
 	if kamera == null:
 		return
 	var mata := kamera.global_position
+	_sejak_lampu += delta
+	if _sejak_lampu > 0.5 and not _lampu.is_empty():
+		_sejak_lampu = 0.0
+		_pilih_lampu(mata)
 	for b in _bayangan:
 		if not is_instance_valid(b.akar):
 			continue

@@ -29,6 +29,8 @@ var _tahan := 0        ## putaran tunggu setelah kenaikan yang gagal
 var _baru_naik := false
 var _sejak_simpan := 0.0
 var _siap := false
+var _waktu_dunia := "sore"
+var _istirahat := false
 
 
 func _ready() -> void:
@@ -45,7 +47,7 @@ func _ready() -> void:
 	permainan.siapkan(dunia, kendali)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	_muat_simpanan()
+	var simpanan := _baca_simpanan()
 	suara = Suara.new()
 	add_child(suara)
 	suara.siapkan(permainan, dunia, kendali)
@@ -55,6 +57,16 @@ func _ready() -> void:
 	add_child(antarmuka)
 	antarmuka.siapkan(kendali, permainan, dunia)
 	antarmuka.tampilkan_mutu(_tingkat)
+	if permainan.has_signal("istirahat"):
+		permainan.connect("istirahat", istirahat)
+	if antarmuka.has_signal("istirahat"):
+		antarmuka.connect("istirahat", istirahat)
+	if simpanan.has("permainan"):
+		if simpanan.get("waktu") == "malam":
+			_tukar_waktu("malam")
+		permainan.muat(simpanan.permainan)
+		if antarmuka.has_method("muat") and simpanan.get("antarmuka") is Dictionary:
+			antarmuka.call("muat", simpanan.antarmuka)
 	await _panaskan()
 	tirai.queue_free()
 	_siap = true
@@ -65,13 +77,25 @@ func _dua_bingkai() -> void:
 	await get_tree().process_frame
 
 
-func _buat_tirai() -> CanvasLayer:
+## waktu kosong = layar pembuka dengan logo; selain itu tulisan pergantian waktu.
+func _buat_tirai(tuju := "") -> CanvasLayer:
 	var lapis := CanvasLayer.new()
 	lapis.layer = 100
 	var latar := ColorRect.new()
 	latar.color = Color("101116")
 	latar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lapis.add_child(latar)
+	if tuju != "":
+		var tulisan := Label.new()
+		tulisan.text = "Malam, 20.00" if tuju == "malam" else "Sore, 16.30"
+		tulisan.add_theme_font_size_override("font_size", 40)
+		tulisan.add_theme_color_override("font_color", Color("F7F5ED"))
+		tulisan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tulisan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tulisan.set_anchors_preset(Control.PRESET_FULL_RECT)
+		latar.add_child(tulisan)
+		add_child(lapis)
+		return lapis
 	var logo := TextureRect.new()
 	logo.texture = load("res://ui/logo-gelap.svg")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -110,16 +134,51 @@ func _panaskan() -> void:
 	await _dua_bingkai()
 
 
+# ---------- waktu ----------
+
+## Istirahat: tirai turun, cahaya ditukar, lalu dunia berlanjut di waktu yang lain.
+func istirahat() -> void:
+	if not _siap or _istirahat:
+		return
+	_istirahat = true
+	_siap = false
+	kendali.aktif = false
+	var tirai := _buat_tirai("malam" if _waktu_dunia == "sore" else "sore")
+	var latar := tirai.get_child(0) as Control
+	latar.modulate.a = 0.0
+	var gerak := create_tween()
+	gerak.tween_property(latar, "modulate:a", 1.0, 0.45)
+	await gerak.finished
+	_tukar_waktu("malam" if _waktu_dunia == "sore" else "sore")
+	await _panaskan()
+	_siap = true
+	_simpan()
+	gerak = create_tween()
+	gerak.tween_property(latar, "modulate:a", 0.0, 0.6)
+	await gerak.finished
+	tirai.queue_free()
+	kendali.aktif = true
+	_istirahat = false
+
+
+func _tukar_waktu(baru: String) -> void:
+	_waktu_dunia = baru
+	dunia.atur_waktu(baru)
+	for bagian: Node in [permainan, antarmuka, suara]:
+		if bagian.has_method("atur_waktu"):
+			bagian.call("atur_waktu", baru)
+
+
 # ---------- mutu gambar ----------
 
 func _tingkat_awal() -> String:
 	var gpu := RenderingServer.get_video_adapter_name().to_lower()
 	if not OS.has_feature("mobile"):
 		return "tinggi"
-	for lemah in ["adreno (tm) 5", "adreno (tm) 60", "adreno (tm) 61", "mali-g5", "mali-t", "powervr"]:
+	for lemah in ["adreno (tm) 5", "adreno (tm) 3", "adreno (tm) 4", "mali-t", "powervr"]:
 		if gpu.contains(lemah):
 			return "ringan"
-	for kuat in ["adreno (tm) 7", "adreno (tm) 8", "mali-g7", "immortalis", "apple"]:
+	for kuat in ["adreno (tm) 6", "adreno (tm) 7", "adreno (tm) 8", "mali-g7", "immortalis", "apple"]:
 		if gpu.contains(kuat):
 			return "tinggi"
 	return "sedang"
@@ -199,17 +258,26 @@ func _simpan() -> void:
 	var berkas := FileAccess.open(BERKAS_SIMPAN + ".baru", FileAccess.WRITE)
 	if berkas == null:
 		return
-	berkas.store_string(JSON.stringify(permainan.simpan()))
+	berkas.store_string(JSON.stringify({
+		"versi": 2,
+		"waktu": _waktu_dunia,
+		"permainan": permainan.simpan(),
+		"antarmuka": antarmuka.call("simpan") if antarmuka.has_method("simpan") else {},
+	}))
 	berkas.close()
 	DirAccess.rename_absolute(BERKAS_SIMPAN + ".baru", BERKAS_SIMPAN)
 
 
-func _muat_simpanan() -> void:
+## Simpanan versi 1 hanya berisi keadaan permainan.
+func _baca_simpanan() -> Dictionary:
 	if not FileAccess.file_exists(BERKAS_SIMPAN):
-		return
+		return {}
 	var isi: Variant = JSON.parse_string(FileAccess.get_file_as_string(BERKAS_SIMPAN))
-	if isi is Dictionary:
-		permainan.muat(isi)
+	if not isi is Dictionary:
+		return {}
+	if isi.get("permainan") is Dictionary:
+		return isi
+	return {"permainan": isi} if isi.has("pemain") else {}
 
 
 func _notification(apa: int) -> void:

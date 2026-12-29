@@ -47,11 +47,27 @@ print('RAKIT', dict(statis=tri(ST), titik=tri(TI), tanah=tri(TN), kol=len(KOL), 
 # ---------- langit: matahari 250 derajat kompas, tinggi 30 ----------
 EL, AZ = math.radians(float(ARG.get('el', 31))), math.radians(90 - float(ARG.get('kompas', 238)))
 MS = Vector((math.cos(EL) * math.cos(AZ), math.cos(EL) * math.sin(AZ), math.sin(EL)))
+def langit_malam():  # biru tua, awan tipis, bintang, dan pendar kota di cakrawala
+    im = bpy.data.images.load(f'{ASET}/langit/table_mountain_2_puresky_2k.hdr'); w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(h, w, 4); lum = np.minimum(px[..., :3].mean(-1), 2.); ks = np.convolve; r = np.random.default_rng(7)
+    el = (np.arange(h) + .5) / h * math.pi - math.pi / 2; e = np.clip(el, 0, None)[:, None, None]; awan = np.clip((lum / np.maximum(lum.mean(1, keepdims=True), 1e-4) - .75) * .9, 0, 1)[..., None]
+    c = np.array([.0065, .0105, .022]) * (1 + .5 * np.exp(-e * 3)) + np.array([.050, .034, .020]) * np.exp(-e * 7) + awan * (np.array([.012, .014, .020]) + np.array([.030, .021, .013]) * np.exp(-e * 4))
+    y = np.arcsin(r.random(800)) / math.pi * h + h / 2; x = r.random(800) * w; k = r.random(800) ** 6 * .6 + .03
+    for a, b, t in zip(y.astype(int), x.astype(int), k):
+        if a > h * .53: c[min(a, h - 1), b] += t * (1 - awan[min(a, h - 1), b]) * np.array([.9, .95, 1.])
+    px[..., :3] = c; px[..., 3] = 1; im.pixels.foreach_set(px.ravel().astype(np.float32)); im.update(); im.filepath_raw = f'{OUT}/langit_malam.hdr'; im.file_format = 'HDR'; im.save(); return bpy.data.images.load(f'{OUT}/langit_malam.hdr')
 def langit():
     im = bpy.data.images.load(f'{ASET}/langit/table_mountain_2_puresky_2k.hdr'); w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(h, w, 4); lum = px[..., :3].mean(-1); b, k = np.unravel_index(lum[h // 2:].argmax(), lum[h // 2:].shape)
     px = np.roll(px, int((.5 - (AZ % (2 * math.pi)) / (2 * math.pi)) * w) % w - int(k), axis=1); c = px[..., :3]; f = np.minimum(1, 8. / np.maximum(c.max(-1, keepdims=True), 1e-6)); px[..., :3] = c * f; im.pixels.foreach_set(px.ravel()); im.update(); im.filepath_raw = f'{OUT}/langit.hdr'; im.file_format = 'HDR'; im.save(); return bpy.data.images.load(f'{OUT}/langit.hdr')
-W_ = bpy.data.worlds.new('langit'); S.world = W_; nt = W_.node_tree; bg = next(n for n in nt.nodes if n.type == 'BACKGROUND'); e = nt.nodes.new('ShaderNodeTexEnvironment'); e.image = langit(); nt.links.new(e.outputs[0], bg.inputs[0])
-MSW, MSE = (1, .80, .56), 4.4; sd = bpy.data.lights.new('matahari', 'SUN'); sd.energy = MSE; sd.color = MSW; sd.angle = math.radians(.8); so = bpy.data.objects.new('matahari', sd); S.collection.objects.link(so); so.rotation_euler = (-MS).to_track_quat('-Z', 'Y').to_euler()
+W_ = bpy.data.worlds.new('langit'); S.world = W_; nt = W_.node_tree; bg = next(n for n in nt.nodes if n.type == 'BACKGROUND'); e = nt.nodes.new('ShaderNodeTexEnvironment'); e.image = langit_malam() if MALAM else langit(); nt.links.new(e.outputs[0], bg.inputs[0])
+MSW, MSE = ((.62, .78, 1.), .34) if MALAM else ((1, .80, .56), 4.4); sd = bpy.data.lights.new('matahari', 'SUN'); sd.energy = MSE; sd.color = MSW; sd.angle = math.radians(.8); so = bpy.data.objects.new('matahari', sd); S.collection.objects.link(so); so.rotation_euler = (-MS).to_track_quat('-Z', 'Y').to_euler()
+LAMPION = []  # letak pendar lampu untuk permainan: x, y, z, besar, warna
+if MALAM:
+    r_ = random.Random(17); TERAS = [p for p in TERAS if r_.random() < .82] + [(48.2, 14.2, 2.35), (54.3, 14.2, 2.35), (60.4, 14.2, 2.35)]
+    GANG = [(TIANG[0] + (-.35 if TIANG[0] < 50 else .35), TIANG[1], 4.6) for TIANG in ((16.0, 41), (16.0, 7.2), (99.4, 38.0), (99.5, 7.6))]
+    for p in GANG: l_ = bpy.data.lights.new('gang', 'POINT'); l_.energy = 130; l_.color = (1., .74, .44); l_.shadow_soft_size = .08; o_ = bpy.data.objects.new('gang', l_); o_.location = p; S.collection.objects.link(o_)
+    LAMPION += [(*p, .8, (1., .76, .46)) for p in GANG] + [(*p, 1.5, (1., .74, .44)) for p in JALAN] + [(*p, .42, (1., .80, .55)) for p in TERAS] + [(*p, .5, c) for p, w, c in LAMPU]
+    for p in JALAN: l_ = bpy.data.lights.new('jalan', 'SPOT'); l_.energy = 1500; l_.color = (1., .70, .40); l_.spot_size = math.radians(150); l_.spot_blend = 1.; l_.shadow_soft_size = .12; o_ = bpy.data.objects.new('jalan', l_); o_.location = (p[0], p[1], p[2] - .1); S.collection.objects.link(o_)
+    for p in TERAS: l_ = bpy.data.lights.new('teras', 'POINT'); l_.energy = 26; l_.color = (1., .78, .50); l_.shadow_soft_size = .06; o_ = bpy.data.objects.new('teras', l_); o_.location = p; S.collection.objects.link(o_)
 for p_, w_, c_ in LAMPU: l_ = bpy.data.lights.new('l', 'AREA'); l_.shape = 'RECTANGLE'; l_.size, l_.size_y = 1.3, .3; l_.energy = w_; l_.color = c_; o_ = bpy.data.objects.new('l', l_); o_.location = p_; S.collection.objects.link(o_); o_.visible_camera = False
 KAM = dict(kos=((58, 7.4, 1.7), (52, 16, 1.5), 55), jalan=((30, 75.6, 1.7), (60, 74.5, 1.6), 55), gang=((101, 66, 1.7), (101, 40, 1.4), 55), tengah=((18, 39, 1.7), (48, 40, 1.6), 55), warung=((94, 78.2, 1.7), (93.6, 70, 1.6), 55), bengkel=((22, 78.4, 1.8), (22, 68, 1.7), 60), barat=((13.6, 8, 1.7), (14, 40, 1.6), 55), atas=((60, -45, 75), (60, 38, 0), 50), selatan=((20, 4.8, 1.7), (60, 5.2, 1.5), 55), kebun=((38, 5, 1.7), (35, 14, 1.8), 60), musala=((52, 39.2, 1.7), (40, 43, 2), 60), simpang=((9, 78.5, 1.8), (30, 70, 2), 60))
 S.render.engine = 'CYCLES'; cy = S.cycles; cy.device = 'CPU'; cy.max_bounces = 5; cy.diffuse_bounces = 4; cy.transparent_max_bounces = 16; cy.caustics_reflective = cy.caustics_refractive = False

@@ -5,6 +5,9 @@ uniform sampler2D tekstur : source_color, filter_linear_mipmap, repeat_enable, h
 uniform sampler2D cahaya : filter_linear_mipmap, repeat_disable;
 uniform sampler2D basah : filter_linear_mipmap, repeat_disable;
 global uniform sampler2D g_langit : filter_linear_mipmap, repeat_enable;
+global uniform float g_langit_skala;
+global uniform float g_malam;
+uniform highp vec4 lampu[6]; // lampu terdekat: letak dan terang
 global uniform highp sampler2D g_tinggi : filter_linear, repeat_disable;
 varying highp vec3 dunia;
 
@@ -14,7 +17,20 @@ void vertex() {
 
 vec3 langit(vec3 d, float lod) {
 	vec3 c = textureLod(g_langit, vec2(0.5 + atan(d.x, -d.z) * 0.15915494, acos(clamp(d.y, -1.0, 1.0)) * 0.31830989), lod).rgb;
-	return c * c * 8.0;
+	return c * c * g_langit_skala;
+}
+
+// Pantulan lampu di jalan basah: memanjang ke arah mata, seperti aslinya.
+vec3 pantul_lampu(vec3 p, vec3 r) {
+	float jumlah = 0.0;
+	for (int i = 0; i < 6; i++) {
+		vec3 l = lampu[i].xyz - p;
+		l /= max(length(l), 0.1);
+		float samping = l.x * r.z - l.z * r.x;
+		float naik = l.y - r.y;
+		jumlah += step(0.0, dot(l.xz, r.xz)) * lampu[i].w * exp(-samping * samping * 420.0 - naik * naik * 34.0);
+	}
+	return vec3(1.0, 0.68, 0.36) * jumlah;
 }
 
 // 1 = langit terlihat, 0 = tertutup bangunan. Peta: x -40..160, z -100..16 (baris pertama selatan).
@@ -43,6 +59,9 @@ void fragment() {
 		float f = 0.02 + 0.98 * pow(1.0 - r.y, 5.0);
 		vec3 pantul = mix(cahayanya * 0.35, langit(r, mix(3.0, 0.0, b)), terbuka(dunia, r));
 		warna = mix(warna, pantul, f * smoothstep(0.04, 0.85, b));
+		if (g_malam > 0.5) {
+			warna += pantul_lampu(dunia, r) * (0.05 + f) * smoothstep(0.04, 0.7, b);
+		}
 	}
 	ALBEDO = akhir(warna, -VERTEX.z);
 }

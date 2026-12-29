@@ -25,21 +25,23 @@ def warna(x):  # tabel warna yang sama dengan shader
         for b in (0, 1):
             for c in (0, 1): w = np.where(a, f[..., 0], 1 - f[..., 0]) * np.where(b, f[..., 1], 1 - f[..., 1]) * np.where(c, f[..., 2], 1 - f[..., 2]); o = o + w[..., None] * lut[i[..., 2] + c, i[..., 1] + b, i[..., 0] + a]
     return o
-L = np.roll(baca_hdr(B + '/langit.hdr'), 512, 1)  # tengah gambar = utara, sesuai Godot
-h, w = L.shape[:2]; print('langit', L.shape, 'cakrawala', L[h // 2 - 12:h // 2 - 2].mean((0, 1)).round(3))
-L[h // 2:] = L[h // 2 - 3:h // 2 - 1].mean(0); rng = np.random.default_rng(1)
-im = Image.fromarray(np.clip(warna(L[:h // 2 + 64]) * 255 + rng.random((h // 2 + 64, w, 1)), 0, 255).astype(np.uint8)); im.save(G + '/tekstur/langit.png')
-k = L.reshape(h // 4, 4, w // 4, 4, 3).mean((1, 3)); Image.fromarray((np.sqrt(np.clip(k / 8, 0, 1)) * 255 + .5).astype(np.uint8)).save(G + '/tekstur/langit_pantul.png')
-# peta cahaya: teduh diangkat
-Image.MAX_IMAGE_PIXELS = None
-for n in ('cahaya', 'cahaya_tanah'):
-    a = np.asarray(Image.open(f'{B}/{n}.png').convert('RGB'), np.float32) / 255; a = np.sqrt(np.clip(angkat(a * a * 2.2) / 2.2, 0, 1)); Image.fromarray(np.clip(a * 255 + rng.random(a.shape), 0, 255).astype(np.uint8)).save(f'{G}/tekstur/{n}.png')
-d = np.fromfile(B + '/duga.bin', np.float16).reshape(-1, 4).astype(np.float32); d[:, :3] = angkat(d[:, :3]); d.astype(np.float16).tofile(G + '/model/duga.bin'); shutil.copy(B + '/tinggi.bin', G + '/model/tinggi.bin')
+rng = np.random.default_rng(1); Image.MAX_IMAGE_PIXELS = None
+SET = [('', 8.)] + ([('_malam', .25)] if os.path.exists(B + '/duga_malam.bin') else [])
+for A, SK in SET:
+    L = np.roll(baca_hdr(f'{B}/langit{A}.hdr'), 512, 1)  # tengah gambar = utara, sesuai Godot
+    h, w = L.shape[:2]; print('langit' + A, L.shape, 'cakrawala', L[h // 2 - 12:h // 2 - 2].mean((0, 1)).round(3)); L[h // 2:] = L[h // 2 - 3:h // 2 - 1].mean(0)
+    Image.fromarray(np.clip(warna(L[:h // 2 + 64]) * 255 + rng.random((h // 2 + 64, w, 1)), 0, 255).astype(np.uint8)).save(f'{G}/tekstur/langit{A}.png')
+    k = L.reshape(h // 4, 4, w // 4, 4, 3).mean((1, 3)); Image.fromarray((np.sqrt(np.clip(k / SK, 0, 1)) * 255 + .5).astype(np.uint8)).save(f'{G}/tekstur/langit_pantul{A}.png')
+    # peta cahaya: teduh diangkat
+    for n in ('cahaya' + A, 'cahaya_tanah' + A):
+        a = np.asarray(Image.open(f'{B}/{n}.png').convert('RGB'), np.float32) / 255; a = np.sqrt(np.clip(angkat(a * a * 2.2) / 2.2, 0, 1)); Image.fromarray(np.clip(a * 255 + rng.random(a.shape), 0, 255).astype(np.uint8)).save(f'{G}/tekstur/{n}.png')
+    d = np.fromfile(f'{B}/duga{A}.bin', np.float16).reshape(-1, 4).astype(np.float32); d[:, :3] = angkat(d[:, :3]); d.astype(np.float16).tofile(f'{G}/model/duga{A}.bin')
+shutil.copy(B + '/tinggi.bin', G + '/model/tinggi.bin')
 # setelan impor tekstur: kompres VRAM dan mipmap untuk dunia; data tepat untuk peta sinar
 ATUR = {'sinar': (0, 0, -1), 'langit': (0, 0, -1), 'cahaya': (2, 1, 2), 'cahaya_tanah': (2, 1, 2), 'langit_pantul': (0, 1, 5)}
 DASAR = 'compress/high_quality=%s\ncompress/high_quality_mode=1\ncompress/lossy_quality=0.7\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nroughness/mode=0\nroughness/src_normal=""\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=%d\ndetect_3d/compress_to=0\n'
 for p in glob.glob(G + '/tekstur/*.png'):
-    n = os.path.basename(p)[:-4]; c, m, l = ATUR.get(n, (2, 1, -1)); uk = 1024 if n.startswith('orang_') and n != 'orang_pemain' else 0; uid = re.search(r'uid="(uid://[^"]+)"', open(p + '.import').read()) if os.path.exists(p + '.import') else None
+    n = os.path.basename(p)[:-4]; c, m, l = ATUR.get(n.replace('_malam', ''), (2, 1, -1)); uk = 1024 if n.startswith('orang_') and n != 'orang_pemain' else 0; uid = re.search(r'uid="(uid://[^"]+)"', open(p + '.import').read()) if os.path.exists(p + '.import') else None
     open(p + '.import', 'w').write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n' + (f'uid="{uid[1]}"\n' if uid else '') + f'\n[deps]\n\nsource_file="res://tekstur/{n}.png"\n\n[params]\n\ncompress/mode={c}\nmipmaps/generate={"true" if m else "false"}\nmipmaps/limit={l}\n' + DASAR % ('true' if n.startswith('cahaya') else 'false', uk))
 for p in glob.glob(G + '/model/blok*.glb'):
     open(p + '.import', 'w').write(f'[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\nsource_file="res://model/{os.path.basename(p)}"\n\n[params]\n\nmeshes/ensure_tangents=false\nmeshes/generate_lods=false\nmeshes/create_shadow_meshes=false\nmeshes/light_baking=0\nmeshes/force_disable_compression=false\nanimation/import=false\ngltf/embedded_image_handling=0\n')

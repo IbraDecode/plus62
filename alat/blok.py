@@ -48,7 +48,11 @@ def kol(a, b, lantai=False):  # penghalang kotak
     p = [TM[-1] @ Vector((x, y, 0)) for x in (a[0], b[0]) for y in (a[1], b[1])]; e = [round(v, 3) for v in (min(v.x for v in p), min(v.y for v in p), a[2], max(v.x for v in p), max(v.y for v in p), b[2])]; (LANTAI if lantai else KOL).append(e)
 def benda(jenis, x, y, putar=0, z=0, **k): p = TM[-1] @ Vector((x, y, z)); h = math.degrees(TM[-1].to_euler().z) + putar; BENDA.append(dict(jenis=jenis, x=round(p.x, 3), y=round(p.y, 3), z=round(p.z, 3), h=round(h, 1), **k))
 AT = lambda i, j, w=1, h=1, n=4, m=4: (i / n, 1 - (j + h) / m, (i + w) / n, 1 - j / m)
-def gbr(mat, p, kotak, col=(1, 1, 1), E=None): u0, v0, u1, v1 = kotak; q(mat, p, col, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], E=E)
+KACA, TERAS, JALAN = [], [], []; MALAM = ARG.get('waktu') == 'malam'  # muka jendela, lampu teras, lampu jalan (dipakai cahaya malam)
+def gbr(mat, p, kotak, col=(1, 1, 1), E=None):
+    u0, v0, u1, v1 = kotak
+    if mat == 'papan' and .5 < u0 < .56 and v0 == .003: KACA.append(len(ST.f))
+    q(mat, p, col, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], E=E)
 PAPAN = lambda i, j, w=1, h=1: AT(i, j, w, h, 4, 8)
 # ---------- warna ----------
 KAYU = (.62, .40, .24); GELAP = (.05, .05, .05); PIPA = (.62, .63, .62); HITAM = (.06, .06, .065)
@@ -108,7 +112,7 @@ def pagar(x0, x1, h, gerbang=None, gaya=0, col=(1, 1, 1), buka=False):
     ruas = [(x0, x1)] if not gerbang else [(x0, gerbang[0]), (gerbang[1], x1)]
     for a, b in ruas:
         if b - a < .15: continue
-        hb = h if gaya == 0 else .75; mt, c = (('lumut', col) if gaya != 2 else ('bata', (1, 1, 1))); kot(mt, (a, -.07, 0), (b, .07, hb), c); kot('beton', (a, -.10, hb), (b, .10, hb + .06), (.8, .8, .76)); kol((a, -.09, 0), (b, .09, max(h, 1.2)))
+        hb = h if gaya == 0 else .75; mt, c = (('lumut', col) if gaya != 2 else ('bata', (1, 1, 1))); kot(mt, (a, -.07, 0), (b, .07, hb), c, 'bia'); kot('beton', (a, -.10, hb), (b, .10, hb + .06), (.8, .8, .76)); kol((a, -.09, 0), (b, .09, max(h, 1.2)))
         n = max(1, round((b - a) / 3))
         for k in range(n + 1): x = a + (b - a) * k / n; x = min(b - .12, max(a + .12, x)); kot(mt, (x - .12, -.12, 0), (x + .12, .12, h + .12), c); kot('beton', (x - .15, -.15, h + .12), (x + .15, .15, h + .19), (.8, .8, .76))
         if gaya:
@@ -143,6 +147,7 @@ def rumah(w, d=7., s=3., cat='krem', kc='coklat', jenis='limas', h=3.0, hp=1.5, 
         for x, s_ in ((x0, 1), (x1, -1)): p = [(x, y1, h - .02), (x, yf, h - .02), (x, ym, zp - .28)]; q('plester', p if s_ > 0 else p[::-1], c)
     kol((x0, yf, 0), (x1, y1, h))
     if teras:
+        TERAS.append(tuple(TM[-1] @ Vector((pd + .46, yf - .4, 2.42))))
         kot('keramik', (x0, s, 0), (x1, yf, lt)); kol((x0, s, 0), (x1, yf, lt), True); n = max(2, round((x1 - x0) / 3.2))
         for i in range(n + 1): x = x0 + .12 + (x1 - x0 - .24) * i / n; kot('plester', (x - .09, s + .1, lt), (x + .09, s + .28, 2.45), c, 'bt'); kot('plester', (x - .12, s + .07, lt), (x + .12, s + .31, .55), plint, 'b'); kol((x - .1, s + .1, 0), (x + .1, s + .28, 2.4))
         kot('plester', (x0, s + .11, 2.45), (x1, s + .27, 2.62), c, ''); miring(random.choice(('asbes', 'asbes', 'seng')), x0 - .25, x1 + .25, s - .45, 2.50, yf + .02, 2.94, (1, 1, 1), .04, k)
@@ -225,7 +230,7 @@ def tiang(x, y, h=7.5, besi=True, lampu=None):
     if besi: sil('polos', [(x + .28, y + .06, -.1), (x + .28, y + .06, h * .8)], [.055, .045], 7, HITAM)
     kot('polos', (x - .7, y - .04, h - .35), (x + .7, y + .04, h - .27), (.4, .4, .4), '')
     for dx in (-.6, 0, .6): bubut('polos', (x + dx, y, h - .27), [(.03, 0), (.045, .05), (.025, .12)], 6, (.9, .86, .8), TI)
-    if lampu: dx, dy = lampu; sil('polos', [(x, y, h - 1.2), (x + dx * .5, y + dy * .5, h - .85), (x + dx, y + dy, h - .8)], .028, 5, PIPA, TI, False); kot('polos', (x + dx - .12, y + dy - .12, h - .86), (x + dx + .12, y + dy + .12, h - .76), (.9, .9, .85), '', E=TI)
+    if lampu: dx, dy = lampu; JALAN.append((x + dx, y + dy, h - .9)); sil('polos', [(x, y, h - 1.2), (x + dx * .5, y + dy * .5, h - .85), (x + dx, y + dy, h - .8)], .028, 5, PIPA, TI, False); kot('polos', (x + dx - .12, y + dy - .12, h - .86), (x + dx + .12, y + dy + .12, h - .76), (.9, .9, .85), '', E=TI)
 def kabel(a, b, l, r=.012): a, b = Vector(a), Vector(b); sil('polos', [a.lerp(b, i / 9) - Vector((0, 0, l * 4 * (i / 9) * (1 - i / 9))) for i in range(10)], r, 3, (.03, .03, .03), TI, False, False)
 exec(open(R_ + '/alat/denah.py').read())
 exec(open(R_ + '/alat/panggang.py').read())

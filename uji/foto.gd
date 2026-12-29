@@ -16,6 +16,7 @@ func _jalan() -> void:
 	var dunia := Dunia.new()
 	root.add_child(dunia)
 	dunia.muat()
+	dunia.atur_waktu(arg.get("waktu", "sore"))
 	dunia.atur_mutu(arg.get("mutu", "sedang"))
 	var letak := [["pemain", 52.8, 11.0, 180.0, "diam"], ["kadek", 53.8, 11.0, 170.0, "diam"], ["rahmat", 95.2, 69.0, 180.0, "diam"], ["warga1", 101.2, 58.0, 170.0, "jalan"]]
 	for l: Array in letak:
@@ -35,6 +36,8 @@ func _jalan() -> void:
 			m.rotation.y = deg_to_rad(b.h)
 			dunia.pasang_bahan(m, "motor", str(int(b.get("warna", 0))))
 			dunia.daftarkan_bayangan(m, "motor")
+			if b.jenis == "motor_pemain":
+				dunia.pasang_lampu(m)
 	var kamera := Camera3D.new()
 	kamera.near = 0.08
 	kamera.far = 420.0
@@ -44,7 +47,7 @@ func _jalan() -> void:
 		var k: Array = KAM[nama]
 		kamera.fov = float(arg.get("fov", 55))
 		kamera.look_at_from_position(Dunia.ke3(k[0], k[1], k[2]), Dunia.ke3(k[3], k[4], k[5]))
-		for i in 6:
+		for i in 8:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		print(nama, " gambar=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " segitiga=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " tekstur_MB=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576)

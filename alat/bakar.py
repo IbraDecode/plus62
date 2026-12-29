@@ -32,13 +32,27 @@ def emisi(noda):
 def mati():
     for B in BH.values(): [B['m'].node_tree.links.remove(l) for l in list(B['p'].inputs['Emission Color'].links)]; B['p'].inputs['Emission Strength'].default_value = 0
 def tulis(nama, a, abu=False):
-    h, w = a.shape[:2]; im = bpy.data.images.new(nama, w, h, alpha=False); im.colorspace_settings.name = 'Non-Color'; px = np.ones((h, w, 4), np.float32); px[..., :3] = a if a.ndim == 3 else a[..., None]; im.pixels.foreach_set(px.ravel()); im.file_format = 'PNG'; im.filepath_raw = f'{OUT if nama.startswith("cahaya") else TEK}/{nama}.png'; im.save(); bpy.data.images.remove(im)
+    h, w = a.shape[:2]; im = bpy.data.images.new(nama, w, h, alpha=False); im.colorspace_settings.name = 'Non-Color'; px = np.ones((h, w, 4), np.float32); px[..., :3] = a if a.ndim == 3 else a[..., None]; im.pixels.foreach_set(px.ravel()); im.file_format = 'PNG'; im.filepath_raw = f'{OUT if nama.startswith("cahaya") else TEK}/{nama}{AKH if nama.startswith("cahaya") else ""}.png'; im.save(); bpy.data.images.remove(im)
+AKH = '_malam' if MALAM else ''
+def nyala(A, wh):  # jendela berlampu dan tabung lampu: diisi langsung di petanya
+    r = random.Random(23); m = st.data; uv = np.empty(len(m.loops) * 2, np.float32); m.uv_layers['cahaya'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2) * wh; W = {}
+    for i in KACA:
+        if r.random() < .55: W[i] = np.array(r.choice(((1.7, 1.12, .55), (1.5, 1.05, .62), (1.25, 1.2, 1.05)))) * r.uniform(.45, 1.)
+    for i, c in enumerate(ST.c):
+        if max(c) >= 2.5: W[i] = np.array((2.2, 2., 1.7))
+    for i, w in W.items():
+        p = m.polygons[i]; t = uv[list(p.loop_indices)]; a, b = np.floor(t.min(0) - 1).astype(int), np.ceil(t.max(0) + 1).astype(int); X, Y = np.meshgrid(np.arange(a[0], b[0]) + .5, np.arange(a[1], b[1]) + .5); d = np.full(X.shape, 1e9); lu = 0.
+        n = len(t)
+        for k in range(n): q0, q1 = t[k], t[(k + 1) % n]; lu += q0[0] * q1[1] - q1[0] * q0[1]
+        for k in range(n): q0, q1 = t[k], t[(k + 1) % n]; e = q1 - q0; d = np.minimum(d, (e[0] * (Y - q0[1]) - e[1] * (X - q0[0])) / max(np.hypot(*e), 1e-6) * (1 if lu > 0 else -1))
+        ok = d > -.8; yy, xx = Y.astype(int)[ok] % wh[1], X.astype(int)[ok] % wh[0]; A[yy, xx] = np.maximum(A[yy, xx], w * np.clip(.55 + d[ok] * .12, .55, 1.)[:, None])
+    print('NYALA', len(W), 'muka', flush=True); return A
 SK = 2.2; HAS = {}; ULANG = not ARG.get('pakai')  # pakai=1: peta besar yang sudah ada dipakai lagi
 if ULANG:
     for o, nama, wh in ((st, 'cahaya', (U, U)), (tn, 'cahaya_tanah', TG)):
-        t = time.time(); cy.samples = 1; emisi(False); isi = panggang(o, wh, 'EMIT').min(-1) > .5; cy.samples = 4; emisi(True); nd = panggang(o, wh, 'EMIT'); mati(); cy.samples = SP; L = panggang(o, wh, 'DIFFUSE', {'DIRECT', 'INDIRECT'}); t1 = time.time() - t; A = bersih(lebar(L.copy(), isi, 5)); print('BAKAR', nama, wh, 'detik', round(t1, 1), 'terisi', round(float(isi.mean()), 3), 'p99', round(float(np.percentile(A[isi].max(-1), 99.5)), 3), 'derau', round(float(np.abs(A - L)[isi].mean() / A[isi].mean()), 3), flush=True); HAS[nama] = (A, isi)
+        t = time.time(); cy.samples = 1; emisi(False); isi = panggang(o, wh, 'EMIT').min(-1) > .5; cy.samples = 4; emisi(True); nd = panggang(o, wh, 'EMIT'); mati(); cy.samples = SP; L = panggang(o, wh, 'DIFFUSE', {'DIRECT', 'INDIRECT'}); t1 = time.time() - t; A = bersih(lebar(L.copy(), isi, 5)); A = nyala(A, wh) if MALAM and nama == 'cahaya' else A; print('BAKAR', nama, wh, 'detik', round(t1, 1), 'terisi', round(float(isi.mean()), 3), 'p99', round(float(np.percentile(A[isi].max(-1), 99.5)), 3), 'derau', round(float(np.abs(A - L)[isi].mean() / A[isi].mean()), 3), flush=True); HAS[nama] = (A, isi)
         F = lebar(A * nd, isi, 5); e = np.sqrt(np.clip(F / SK, 0, 1)); tulis(nama, np.clip(e + (rng.random(e.shape) - .5) / 255, 0, 1).astype(np.float32))
-    np.savez_compressed(f'{OUT}/tanah.npz', L=HAS['cahaya_tanah'][0].astype(np.float16))
+    np.savez_compressed(f'{OUT}/tanah{AKH}.npz', L=HAS['cahaya_tanah'][0].astype(np.float16))
     # basah: genangan di jalan yang terbuka ke langit
     h, w = TG[1] // 2, TG[0] // 2; xx = GX0 + (np.arange(w) + .5) / w * (GX1 - GX0); yy = GY0 + (np.arange(h) + .5) / h * (GY1 - GY0)
     def fbm(sx, sy, sd):
@@ -50,7 +64,7 @@ if ULANG:
     for a, b, sb in ((74, 80, 'y'), (3, 6.5, 'y'), (12, 15.5, 'x'), (99.9, 102.1, 'x'), (38, 40, 'y')): c = Y if sb == 'y' else X; d = np.minimum(c - a, b - c); tepi = np.maximum(tepi, np.where(d > 0, np.exp(-d / .55), 0))
     A = HAS['cahaya_tanah'][0]; lk = A.reshape(TG[1] // 8, 8, TG[0] // 8, 8, 3).mean((1, 3, 4)); buka = np.clip((np.kron(lk, np.ones((4, 4))) - .10) / .10, 0, 1)
     def ls(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-    bs = np.clip(ls(nm + .10 * tepi, .525, .60) * .999 + .30 * ls(nm, .40, .60), 0, 1) * buka; tulis('basah', bs.astype(np.float32)); print('BASAH genangan', round(float((bs > .9).mean()), 3))
+    bs = np.clip(ls(nm + .10 * tepi, .525, .60) * .999 + .30 * ls(nm, .40, .60), 0, 1) * buka; MALAM or tulis('basah', bs.astype(np.float32)); print('BASAH genangan', round(float((bs > .9).mean()), 3))
 else: mati()
 # tanaman dan benda halus: cahaya per titik, normal daun dibelokkan ke atas dan matahari
 me = ti.data; me.update(); nv = len(me.vertices); mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', mi); dn = [i for i, m in enumerate(me.materials) if m.name == 'daun']; N_ = np.zeros((nv, 3)); fn = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get('normal', fn); fn = fn.reshape(-1, 3); ms = np.array(MS)
@@ -87,19 +101,19 @@ E0 = np.array(MSW) * MSE / math.pi; AR = np.array([(1, 0, 0), (-1, 0, 0), (0, 1,
 for i in range(len(P)):
     p = Vector((PX[i % len(PX)], PY[i // len(PX)], PZ)); 
     if terang(p): P[i] -= np.maximum(AR @ ms, 0)[:, None] * E0
-P = np.maximum(P, .004); g = P.reshape(len(PY), len(PX), 6, 3); lum = g.mean((2, 3)); ok = lum > .035
+P = np.maximum(P, .0008 if MALAM else .004); g = P.reshape(len(PY), len(PX), 6, 3); lum = g.mean((2, 3)); ok = lum > (.0045 if MALAM else .035)
 for _ in range(12):
     s = np.zeros_like(g); k = np.zeros(lum.shape)
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): s += np.roll(g * ok[..., None, None], (dy, dx), (0, 1)); k += np.roll(ok, (dy, dx), (0, 1))
     b = ~ok & (k > 0); g[b] = s[b] / k[b][:, None, None]; ok |= b
-duga = np.concatenate([np.concatenate([g[:, :, a], np.ones((*g.shape[:2], 1))], -1) for a in range(6)], 0).astype(np.float16); duga.tofile(f'{OUT}/duga.bin'); print('DUGA', g.shape, 'rata', g.mean((0, 1)).round(3).tolist(), flush=True)
+duga = np.concatenate([np.concatenate([g[:, :, a], np.ones((*g.shape[:2], 1))], -1) for a in range(6)], 0).astype(np.float16); duga.tofile(f'{OUT}/duga{AKH}.bin'); print('DUGA', g.shape, 'rata', g.mean((0, 1)).round(3).tolist(), flush=True)
 # peta sinar matahari untuk benda bergerak (3 ketinggian)
 t = time.time(); BX0, BX1, BY0, BY1, RS = 4., 112., 0., 84., .125; nx, ny = int((BX1 - BX0) / RS), int((BY1 - BY0) / RS); sn = np.zeros((ny, nx, 3), np.float32)
 for k, z in enumerate((.12, .95, 1.75)):
     for j in range(ny):
         for i in range(nx): sn[j, i, k] = rc((BX0 + (i + .5) * RS, BY0 + (j + .5) * RS, z), MS)[0] is None
 for ax in (0, 1): sn = (np.roll(sn, 1, ax) + 2 * sn + np.roll(sn, -1, ax)) / 4
-tulis('sinar', sn); print('SINAR', nx, ny, round(time.time() - t, 1), flush=True)
+MALAM or tulis('sinar', sn); print('SINAR', nx, ny, round(time.time() - t, 1), flush=True)
 hx, hy = 800, 464; tg = np.zeros((hy, hx), np.float16)
 for j in range(hy):
     for i in range(hx): h_ = rc((GX0 + (i + .5) / hx * (GX1 - GX0), GY0 + (j + .5) / hy * (GY1 - GY0), 30), Vector((0, 0, -1)))[0]; tg[j, i] = max(0, h_.z) if h_ else 0
@@ -124,6 +138,6 @@ BM = {}; enc = lambda c, s=1.: tuple(math.sqrt(min(1, max(0, v / s))) for v in c
 def uv2(o): a = np.empty(len(o.data.loops) * 2, np.float32); o.data.uv_layers['cahaya'].data.foreach_get('uv', a); return a.reshape(-1, 2).tolist()
 J = jala(ST, 'st', uv2(st), lambda i, k: enc(ST.c[i], SKC)) + jala(TN, 'tn', uv2(tn), lambda i, k: enc(TN.c[i], SKC), sel=60.) + jala(TI, 'ti', None, lambda i, k: enc([TI.c[i][a] * V[k][a] for a in range(3)], 4.))
 bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in J]
-bpy.ops.export_scene.gltf(filepath=R_ + '/game/model/blok.glb', use_selection=True, export_format='GLB', export_yup=True, export_animations=False, export_normals=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_extras=False, export_image_format='NONE')
-json.dump(dict(kol=KOL, lantai=LANTAI, benda=BENDA, jalur=JALUR, matahari=list(MS), sinar=[BX0, BY0, BX1, BY1], tanah=[GX0, GY0, GX1, GY1], duga=[float(PX[0]), float(PY[0]), 2., len(PX), len(PY)], tinggi=[hx, hy], skala=SK, e_matahari=E0.tolist()), open(R_ + '/game/model/blok.json', 'w'))
-print('SELESAI potongan', len(J), 'GLB', round(os.path.getsize(R_ + '/game/model/blok.glb') / 1e6, 2), 'detik', round(time.time() - T0), flush=True)
+bpy.ops.export_scene.gltf(filepath=R_ + f'/game/model/blok{AKH}.glb', use_selection=True, export_format='GLB', export_yup=True, export_animations=False, export_normals=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_extras=False, export_image_format='NONE')
+json.dump(dict(kol=KOL, lantai=LANTAI, benda=BENDA, jalur=JALUR, matahari=list(MS), sinar=[BX0, BY0, BX1, BY1], tanah=[GX0, GY0, GX1, GY1], duga=[float(PX[0]), float(PY[0]), 2., len(PX), len(PY)], tinggi=[hx, hy], skala=SK, e_matahari=E0.tolist(), lampion=[[round(v, 3) for v in (*p[:4], *p[4])] for p in LAMPION]), open(R_ + f'/game/model/blok{AKH}.json', 'w'))
+print('SELESAI potongan', len(J), 'GLB', round(os.path.getsize(R_ + f'/game/model/blok{AKH}.glb') / 1e6, 2), 'detik', round(time.time() - T0), flush=True)
