@@ -37,3 +37,37 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_s3tc_bptc=true
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
+
+[shader_globals]
+g_lut={
+"type": "sampler3D",
+"value": ""
+}
+g_langit={
+"type": "sampler2D",
+"value": "res://tekstur/langit_pantul.png"
+}
+g_tinggi={
+"type": "sampler2D",
+"value": ""
+}
+g_duga={
+"type": "sampler2D",
+"value": ""
+}
+g_sinar={
+"type": "sampler2D",
+"value": "res://tekstur/sinar.png"
+}
+g_arah={
+"type": "vec3",
+"value": Vector3(-0.7269, 0.515, 0.4542)
+}
+g_matahari={
+"type": "vec3",
+"value": Vector3(1.4006, 1.1205, 0.7843)
+}
+g_kabut={
+"type": "vec4",
+"value": Vector4(0.62, 0.58, 0.52, 0.0032)
+}
