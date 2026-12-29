@@ -18,11 +18,12 @@ Blender (x timur, y utara, z atas) menjadi Godot `Vector3(x, z, -y)`. Sudut `h` 
 - `static func ke3(x: float, y: float, z := 0.0) -> Vector3`
 - `func pasang_bahan(akar: Node3D, jenis: String, kunci := "") -> void`: memberi bahan tokoh (`"orang"`, kunci nama) atau motor (`"motor"`, kunci nomor warna).
 - `func daftarkan_bayangan(akar: Node3D, jenis: String) -> void`
-- Penghalang: `StaticBody3D` lapis 1 = dinding dan benda, lapis 2 = lantai (y = 0 dan teras). Kamera menabrak lapis 1.
+- Penghalang: `StaticBody3D` lapis 1 = dinding dan benda, lapis 2 = lantai (y = 0 dan teras). Kamera menabrak lapis 1. Lapis 3 (nilai 4) = pemain, motor, dan warga.
 
 ## Permainan: `class_name Permainan extends Node3D`, `game/skrip/main/permainan.gd`
 - `func siapkan(dunia: Dunia, kendali: Kendali) -> void`
-- `var kamera: Camera3D`, `var mode: String` (`"jalan"` atau `"motor"`), `func posisi_pemain() -> Vector3`, `func arah_pemain() -> float`, `func laju_kmj() -> float`
+- `var kamera: Camera3D`, `var mode: String` (`"jalan"` atau `"motor"`), `func posisi_pemain() -> Vector3`, `func arah_pemain() -> float`, `func laju_kmj() -> float`. `arah_pemain()` = 0 berarti menghadap +Z.
+- `func simpan() -> Dictionary`, `func muat(data: Dictionary) -> void`; `muat()` dipanggil setelah satu langkah fisika.
 - Sinyal: `mode_berubah(mode: String)`, `ajakan_berubah(teks: String)` (kosong = sembunyikan), `ucapan(nama: String, teks: String)` (kosong = tutup), `langkah(lari: bool)`, `benturan(kuat: float)`
 
 ## Antarmuka: `class_name Antarmuka extends CanvasLayer`, `game/skrip/ui/antarmuka.gd`

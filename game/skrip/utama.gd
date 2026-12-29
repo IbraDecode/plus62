@@ -1,53 +1,224 @@
 extends Node3D
-## Adegan fondasi: membuktikan mesin, model, dan penyusunan aplikasi berjalan di perangkat.
+## Menyusun dunia, permainan, antarmuka, dan suara; mengatur mutu gambar dan simpanan.
 
-var _motor: Node3D
-var _teks: Label
-var _bingkai := PackedFloat32Array()
+const BERKAS_SIMPAN := "user://simpanan.json"
+const JEDA_SIMPAN := 20.0
+
+## skala = resolusi 3D terhadap layar. "otomatis" bergerak di antara bawah dan atas.
+const MUTU := {
+	"ringan": {"skala": 0.62, "msaa": Viewport.MSAA_2X},
+	"sedang": {"skala": 0.8, "msaa": Viewport.MSAA_2X},
+	"tinggi": {"skala": 1.0, "msaa": Viewport.MSAA_4X},
+}
+const SKALA_BAWAH := 0.5
+
+var dunia: Dunia
+var permainan: Permainan
+var antarmuka: Antarmuka
+var suara: Suara
+var kendali := Kendali.new()
+
+var _otomatis := true
+var _tingkat := "sedang"
+var _sasaran_ms := 1000.0 / 30.0
+var _waktu := 0.0
+var _jumlah := 0
+var _lambat := 0
+var _longgar := 0
+var _tahan := 0        ## putaran tunggu setelah kenaikan yang gagal
+var _baru_naik := false
+var _sejak_simpan := 0.0
+var _siap := false
+
 
 func _ready() -> void:
-	var lingkungan := Environment.new()
-	lingkungan.background_mode = Environment.BG_COLOR
-	lingkungan.background_color = Color("101116")
-	lingkungan.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	lingkungan.ambient_light_color = Color("cdd6e4")
-	lingkungan.ambient_light_energy = 0.55
-	var dunia := WorldEnvironment.new()
-	dunia.environment = lingkungan
+	get_tree().auto_accept_quit = false
+	get_tree().quit_on_go_back = false
+	var tirai := _buat_tirai()
+	await _dua_bingkai()
+	dunia = Dunia.new()
 	add_child(dunia)
-	var matahari := DirectionalLight3D.new()
-	matahari.rotation_degrees = Vector3(-38, 40, 0)
-	matahari.light_color = Color("ffe0b8")
-	matahari.light_energy = 1.6
-	add_child(matahari)
-	_motor = load("res://model/motor.glb").instantiate()
-	_motor.position = Vector3(-0.63, 0, 0)
-	var poros := Node3D.new()
-	poros.name = "Poros"
-	add_child(poros)
-	poros.add_child(_motor)
-	var bahan := ShaderMaterial.new()
-	bahan.shader = load("res://bahan/motor.gdshader")
-	for jala: MeshInstance3D in _motor.find_children("*", "MeshInstance3D", true, false):
-		jala.material_override = bahan
-	var kamera := Camera3D.new()
-	add_child(kamera)
-	kamera.fov = 40
-	kamera.look_at_from_position(Vector3(1.9, 1.35, 2.6), Vector3(0, 0.5, 0))
-	kamera.keep_aspect = Camera3D.KEEP_HEIGHT if get_viewport().get_visible_rect().size.aspect() > 1.0 else Camera3D.KEEP_WIDTH
+	dunia.muat()
+	await _dua_bingkai()
+	permainan = Permainan.new()
+	add_child(permainan)
+	permainan.siapkan(dunia, kendali)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_muat_simpanan()
+	suara = Suara.new()
+	add_child(suara)
+	suara.siapkan(permainan, dunia, kendali)
+	atur_mutu("otomatis")
+	antarmuka = Antarmuka.new()
+	antarmuka.mutu_berubah.connect(atur_mutu)
+	add_child(antarmuka)
+	antarmuka.siapkan(kendali, permainan, dunia)
+	antarmuka.tampilkan_mutu(_tingkat)
+	await _panaskan()
+	tirai.queue_free()
+	_siap = true
+
+
+func _dua_bingkai() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _buat_tirai() -> CanvasLayer:
 	var lapis := CanvasLayer.new()
+	lapis.layer = 100
+	var latar := ColorRect.new()
+	latar.color = Color("101116")
+	latar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lapis.add_child(latar)
+	var logo := TextureRect.new()
+	logo.texture = load("res://ui/logo-gelap.svg")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	logo.anchor_left = 0.32
+	logo.anchor_right = 0.68
+	logo.anchor_top = 0.3
+	logo.anchor_bottom = 0.7
+	lapis.add_child(logo)
 	add_child(lapis)
-	_teks = Label.new()
-	_teks.position = Vector2(24, 48)
-	_teks.add_theme_font_size_override("font_size", 28)
-	lapis.add_child(_teks)
+	return lapis
+
+
+## Semua bahan digambar sekali di balik tirai supaya tidak tersendat saat pertama terlihat.
+func _panaskan() -> void:
+	var jala: Array[GeometryInstance3D] = []
+	var batas := PackedFloat32Array()
+	for simpul in find_children("*", "GeometryInstance3D", true, false):
+		var g := simpul as GeometryInstance3D
+		jala.append(g)
+		batas.append(g.visibility_range_end)
+		g.visibility_range_end = 0.0
+	var atas := Camera3D.new()
+	add_child(atas)
+	atas.far = 600.0
+	atas.look_at_from_position(Dunia.ke3(60.0, -45.0, 90.0), Dunia.ke3(60.0, 40.0, 0.0))
+	atas.current = true
+	for i in 3:
+		await get_tree().process_frame
+	for i in jala.size():
+		if is_instance_valid(jala[i]):
+			jala[i].visibility_range_end = batas[i]
+	permainan.kamera.current = true
+	atas.queue_free()
+	await _dua_bingkai()
+
+
+# ---------- mutu gambar ----------
+
+func _tingkat_awal() -> String:
+	var gpu := RenderingServer.get_video_adapter_name().to_lower()
+	if not OS.has_feature("mobile"):
+		return "tinggi"
+	for lemah in ["adreno (tm) 5", "adreno (tm) 60", "adreno (tm) 61", "mali-g5", "mali-t", "powervr"]:
+		if gpu.contains(lemah):
+			return "ringan"
+	for kuat in ["adreno (tm) 7", "adreno (tm) 8", "mali-g7", "immortalis", "apple"]:
+		if gpu.contains(kuat):
+			return "tinggi"
+	return "sedang"
+
+
+func atur_mutu(pilihan: String) -> void:
+	_otomatis = pilihan == "otomatis"
+	_tingkat = _tingkat_awal() if _otomatis else pilihan
+	var m: Dictionary = MUTU.get(_tingkat, MUTU.sedang)
+	var layar := get_viewport()
+	layar.msaa_3d = m.msaa
+	layar.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	layar.scaling_3d_scale = m.skala
+	layar.mesh_lod_threshold = {"ringan": 4.0, "sedang": 2.0}.get(_tingkat, 1.0)
+	dunia.atur_mutu(_tingkat)
+	Engine.max_fps = 30 if _tingkat == "ringan" else 60
+	_sasaran_ms = 1000.0 / Engine.max_fps
+	_tahan = 0
+	_baru_naik = false
+	_lambat = 0
+	_longgar = 0
+	if antarmuka != null and antarmuka.is_inside_tree():
+		antarmuka.tampilkan_mutu(_tingkat)
+
+
+## Tiap dua detik: turunkan resolusi bila berat, naikkan perlahan bila lama longgar.
+func _sesuaikan(delta: float) -> void:
+	_waktu += delta
+	_jumlah += 1
+	if _waktu < 2.0:
+		return
+	var ms := _waktu * 1000.0 / _jumlah
+	_waktu = 0.0
+	_jumlah = 0
+	if not _otomatis:
+		return
+	var layar := get_viewport()
+	var atas: float = MUTU[_tingkat].skala
+	_tahan = maxi(_tahan - 1, 0)
+	if ms > _sasaran_ms * 1.12:
+		_lambat += 1
+		_longgar = 0
+	elif ms < _sasaran_ms * 1.02:
+		_longgar += 1
+		_lambat = 0
+	else:
+		_lambat = 0
+		_longgar = 0
+	if _lambat >= 2 and layar.scaling_3d_scale > SKALA_BAWAH:
+		layar.scaling_3d_scale = maxf(layar.scaling_3d_scale - 0.08, SKALA_BAWAH)
+		_lambat = 0
+		if _baru_naik:
+			_tahan = 60
+		_baru_naik = false
+	elif _longgar >= 10 and _tahan == 0 and layar.scaling_3d_scale < atas:
+		layar.scaling_3d_scale = minf(layar.scaling_3d_scale + 0.05, atas)
+		_longgar = 0
+		_baru_naik = true
+
 
 func _process(delta: float) -> void:
-	get_node("Poros").rotate_y(delta * 0.4)
-	_bingkai.append(delta)
-	if _bingkai.size() >= 30:
-		var jumlah := 0.0
-		for d in _bingkai:
-			jumlah += d
-		_teks.text = "+62  v%s\n%d fps\n%s" % [ProjectSettings.get_setting("application/config/version"), roundi(_bingkai.size() / jumlah), RenderingServer.get_video_adapter_name()]
-		_bingkai.clear()
+	if not _siap:
+		return
+	_sesuaikan(delta)
+	_sejak_simpan += delta
+	if _sejak_simpan > JEDA_SIMPAN:
+		_simpan()
+
+
+# ---------- simpanan ----------
+
+func _simpan() -> void:
+	_sejak_simpan = 0.0
+	if not _siap:
+		return
+	# Ditulis ke berkas sementara dulu supaya simpanan lama tetap utuh bila HP mati mendadak.
+	var berkas := FileAccess.open(BERKAS_SIMPAN + ".baru", FileAccess.WRITE)
+	if berkas == null:
+		return
+	berkas.store_string(JSON.stringify(permainan.simpan()))
+	berkas.close()
+	DirAccess.rename_absolute(BERKAS_SIMPAN + ".baru", BERKAS_SIMPAN)
+
+
+func _muat_simpanan() -> void:
+	if not FileAccess.file_exists(BERKAS_SIMPAN):
+		return
+	var isi: Variant = JSON.parse_string(FileAccess.get_file_as_string(BERKAS_SIMPAN))
+	if isi is Dictionary:
+		permainan.muat(isi)
+
+
+func _notification(apa: int) -> void:
+	match apa:
+		NOTIFICATION_APPLICATION_PAUSED:
+			_simpan()
+			get_tree().paused = true
+		NOTIFICATION_APPLICATION_RESUMED:
+			get_tree().paused = false
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			_simpan()
+			get_tree().quit()
