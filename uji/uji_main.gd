@@ -107,20 +107,31 @@ func _jalan() -> void:
 		await tunggu(2.0)
 		var rangka: Skeleton3D = g._pemain.tokoh.find_children("*", "Skeleton3D", true, false)[0]
 		var tulang := rangka.find_bone("ball_l")
+		# Diukur sebagai pergeseran bersih per pijakan. Selisih tiap bingkai tidak dipakai, karena
+		# animasi maju per gambar dan badan per langkah fisika sehingga getarannya ikut terjumlah.
 		var geser := 0.0
 		var n := 0
-		var lama := Vector3.INF
-		var terendah := INF
-		for i in 120:
+		var awal := Vector3.INF
+		var akhir := Vector3.INF
+		var lama_pijak := 0
+		var pijakan := 0
+		for i in 240:
 			await physics_frame
 			var p: Vector3 = g._pemain.global_transform * rangka.get_bone_global_pose(tulang).origin
-			terendah = minf(terendah, p.y)
-			if lama.is_finite() and p.y < 0.03 and lama.y < 0.03:
-				geser += Vector2(p.x - lama.x, p.z - lama.z).length() * 60.0
-				n += 1
-			lama = p
-		var rata := geser / maxf(n, 1)
-		cek("telapak tidak meluncur, lari=%s" % lari, n > 5 and rata < (0.8 if lari else 0.3), "geser %.2f m/s, %d bingkai, terendah %.3f" % [rata, n, terendah])
+			if p.y < 0.03:
+				if not awal.is_finite():
+					awal = p
+					lama_pijak = 0
+				akhir = p
+				lama_pijak += 1
+			elif awal.is_finite():
+				if lama_pijak > 4:
+					geser += Vector2(akhir.x - awal.x, akhir.z - awal.z).length()
+					n += lama_pijak - 1
+					pijakan += 1
+				awal = Vector3.INF
+		var rata := geser * 60.0 / maxf(n, 1)
+		cek("telapak tidak meluncur, lari=%s" % lari, pijakan >= 2 and rata < (0.6 if lari else 0.2), "geser %.2f m/s, %.1f cm per pijakan, %d pijakan" % [rata, geser * 100.0 / maxf(pijakan, 1), pijakan])
 	netral()
 
 func _undakan() -> void:
