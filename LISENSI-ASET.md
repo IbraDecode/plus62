@@ -30,9 +30,23 @@ Tubuh, kulit, rambut, dan pakaian dari [MakeHuman Community](https://github.com/
 
 [The 100STYLE Dataset - Ian Mason](https://zenodo.org/record/8127870). Rekaman dipotong menjadi putaran dan dipindahkan ke rangka tokoh +62.
 
+## Suara: Freesound
+
+Dipotong, disaring, dan dijadikan putaran oleh `game/suara/olah.py`. Klakson dan dentum rendah pada benturan dibuat sendiri.
+
+| Berkas | Aset | Pembuat | Lisensi |
+| --- | --- | --- | --- |
+| `mesin_*` | [Jerry Honda 125 slow follow & ride off](https://freesound.org/s/574325/) | 3bagbrew | CC0 1.0 |
+| `burung` | [LS_33482_PH_Birds](https://freesound.org/s/507003/) | kevp888 | CC BY 4.0 |
+| `jalan` | [R4_00534_FR_Distant_highway_birds_grasshoppers](https://freesound.org/s/702719/) | kevp888 | CC BY 4.0 |
+| `kompresor` | [Garage Air Compressor](https://freesound.org/s/847749/) | j_soundeffects | CC BY 4.0 |
+| `wajan` | [frying rice on a wok](https://freesound.org/s/679946/) | soundofsong | CC0 1.0 |
+| `langkah*` | [Footsteps Sandals on Concrete](https://freesound.org/s/119912/) | ftpalad | CC0 1.0 |
+| `benturan` | [Metallic Clatter](https://freesound.org/s/592588/) | pickanothername | CC0 1.0 |
+
 ## Huruf, SIL Open Font License 1.1
 
-Oswald dan Kalam, lihat `aset/huruf/`.
+Oswald dan Kalam, lihat `aset/huruf/`. [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) (The Plus Jakarta Sans Project Authors) untuk antarmuka, lihat `game/ui/huruf/`.
 
 ## Mesin
 
