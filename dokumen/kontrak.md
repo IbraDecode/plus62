@@ -34,6 +34,15 @@ Blender (x timur, y utara, z atas) menjadi Godot `Vector3(x, z, -y)`. Sudut `h` 
 ## Suara: `class_name Suara extends Node3D`, `game/skrip/ui/suara.gd`
 - `func siapkan(permainan: Node, dunia: Node, kendali: Kendali) -> void`, `func atur_volume(nilai: float) -> void` (0..1)
 
+## Tambahan 0.3
+Hasil uji pemilik di OPPO A60 (versi 0.2.1): 60 fps di mutu tinggi. Sasaran sekarang 60 fps di sana; batas perintah gambar dan segitiga tetap.
+- Waktu: `"sore"` atau `"malam"`, masing-masing cahaya panggang sendiri. Pergantian selalu di balik tirai yang dipegang `utama.gd`, bukan perubahan perlahan.
+- `Dunia`: `var waktu: String`, `func atur_waktu(waktu: String) -> void`.
+- `Permainan`: `func atur_waktu(waktu: String) -> void` (tempat dan kebiasaan warga, kepadatan jalan, lampu motor), sinyal `istirahat()` (pemain memilih istirahat di depan pintu kamar kosnya, sekitar Blender (52.8, 14.6)), `var uang: int` (rupiah, mulai 50000), sinyal `uang_berubah(uang: int, sebab: String)`, sinyal `kenal(siapa: String, nama: String)` saat pertama kali ngobrol dengan seorang warga. `mode` boleh juga `"duduk"`. Semuanya ikut `simpan()`/`muat()`; simpanan versi 1 tetap terbaca.
+- `Antarmuka`: sinyal `istirahat()` dari aplikasi Jam; `func atur_waktu(waktu: String) -> void`; `func simpan() -> Dictionary` dan `func muat(data: Dictionary) -> void` (pesan yang sudah dibaca, kontak).
+- `Suara`: `func atur_waktu(waktu: String) -> void`.
+- `utama.gd` (ketua): menerima `istirahat`, menutup tirai, menukar waktu, menyimpan. Simpanan menjadi `{versi: 2, waktu, permainan, antarmuka}`.
+
 ## Model
 `orang_{pemain,rahmat,kadek,warga1,warga2}.glb`: satu jala, 53 tulang, animasi `jalan`, `jalan_hp`, `lari`, `tua`, `diam`, `naik`, `naik_kaki`, `jongkok`, 30 bingkai per detik, gerak di tempat. Laju asli: jalan 0,82 m/s, jalan_hp 0,89 m/s; percepat putarannya sesuai laju. `naik`: posisi akar tokoh = akar motor dan arah diputar supaya searah; bingkai 0–30 berarti setang -24° sampai +24°, tengah = bingkai 15. `naik_kaki`: kaki kiri di tanah.
 `motor.glb` dan `motor_jauh.glb`: simpul `badan`, `setang` (anak `roda_depan`), `ayun` (anak `roda_belakang`), `peredam`, `standar`. Akar di tanah tepat di bawah poros belakang; jarak sumbu 1,262 m. Setang berputar pada sumbu lokal `Vector3(-0.446, 0.895, 0).normalized()`, roda pada sumbu Z lokal (jari-jari depan 0,250, belakang 0,259).
